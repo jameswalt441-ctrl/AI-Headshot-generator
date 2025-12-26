@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Headshot Generator</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 50px 20px;
+      min-height: 100vh;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    .upload-section, .result-section {
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 30px;
+    }
+
+    input[type="file"], select {
+      display: block;
+      width: 100%;
+      margin-bottom: 20px;
+      padding: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #4a90e2;
+      color: white;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #357ab7;
+    }
+
+    button:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+    }
+
+    img {
+      max-width: 100%;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+
+    p {
+      margin-top: 10px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>AI Headshot Generator</h1>
+
+  <!-- Content Locker OGAds -->
+  <div id="content-locker">
+    <!-- Replace this div with OGAds content locker script -->
+    <p>Veuillez compléter l'offre pour débloquer la génération.</p>
+    <button id="unlockBtn">Débloquer</button>
+  </div>
+
+  <div class="upload-section">
+    <input type="file" id="upload" accept="image/*" disabled>
+    <select id="style" disabled>
+      <option value="cv">Minimaliste CV</option>
+      <option value="linkedin">Professionnel LinkedIn</option>
+    </select>
+    <button id="generateBtn" onclick="generateHeadshot()" disabled>Générer le Headshot</button>
+  </div>
+
+  <div class="result-section" id="result">
+    <p>Votre headshot apparaîtra ici après génération.</p>
+  </div>
+
+  <script>
+    // Débloquer le site après content locker OGAds
+    const unlockBtn = document.getElementById('unlockBtn');
+    const uploadInput = document.getElementById('upload');
+    const styleSelect = document.getElementById('style');
+    const generateBtn = document.getElementById('generateBtn');
+
+    unlockBtn.addEventListener('click', () => {
+      // Ici OGAds validerait l'offre
+      // Pour test : on débloque directement
+      uploadInput.disabled = false;
+      styleSelect.disabled = false;
+      generateBtn.disabled = false;
+
+      document.getElementById('content-locker').style.display = 'none';
+    });
+
+    async function generateHeadshot() {
+      if (!uploadInput.files[0]) {
+        alert('Veuillez uploader une photo.');
+        return;
+      }
+
+      const file = uploadInput.files[0];
+      const style = styleSelect.value;
+      const resultDiv = document.getElementById('result');
+
+      resultDiv.innerHTML = '<p>Génération en cours...</p>';
+
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        const base64Image = reader.result.split(',')[1];
+
+        try {
+          const response = await fetch('https://api.openai.com/v1/images/edits', {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer VOTRE_CLE_API_OPENAI',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model: "gpt-image-1",
+              image: base64Image,
+              prompt: style === 'cv'
+                ? "Générer un portrait minimaliste et professionnel pour CV à partir de cette photo"
+                : "Générer un portrait réaliste et professionnel style LinkedIn à partir de cette photo",
+              size: "512x512"
+            })
+          });
+
+          const data = await response.json();
+          const imageUrl = data.data[0].url;
+
+          resultDiv.innerHTML = `
+            <img src="${imageUrl}" alt="Generated Headshot">
+            <p>Headshot généré avec style : ${style}</p>
+            <a href="${imageUrl}" download="headshot.png">
+              <button>Télécharger</button>
+            </a>
+          `;
+        } catch (error) {
+          console.error(error);
+          resultDiv.innerHTML = '<p>Erreur lors de la génération. Vérifiez votre clé API.</p>';
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  </script>
+
+</body>
+</html>
